@@ -1,0 +1,118 @@
+# Exam Demand Tracker configuration.
+#
+# trend_term : the single phrase sent to Google Trends for that exam. Pick the
+#              phrase people actually type on YouTube, and avoid ambiguous
+#              ones ("cna" also matches a news network, "cma" an accounting
+#              credential).
+# seeds      : starting phrases expanded through YouTube autocomplete.
+# match      : case-insensitive regexes that assign YouTube search terms from
+#              your own channels' analytics to this exam. The first exam
+#              whose pattern matches wins, so keep the specific ones first.
+# anchor     : a term put into every Google Trends batch so batches of five
+#              can be put on one scale. Use a mid-to-high volume term in the
+#              group. If it dwarfs the others, small terms round to 0 and the
+#              report flags them as low resolution.
+
+geo: US
+timeframe: "today 5-y"        # weekly points over 5 years
+property: youtube             # youtube = YouTube Search; web = Google web search
+db_path: data/exam_demand.sqlite
+report_dir: reports
+
+trends:
+  backend: auto               # auto | web | serpapi  (serpapi needs SERPAPI_KEY env var)
+  pause_seconds: 20           # wait between batches to stay under Google's rate limit
+
+autocomplete:
+  hl: en
+  gl: us
+  suffix_letters: true        # also query "<seed> a" ... "<seed> z"
+  templates:                  # {seed} is replaced by each seed
+    - "how to pass {seed}"
+    - "{seed} vs"
+    - "is {seed}"
+  pause_seconds: 1.0
+
+groups:
+  mpp:
+    label: MedPrepPrime
+    anchor: "nclex"
+    exams:
+      NCLEX-RN:
+        trend_term: "nclex"
+        seeds: ["nclex", "nclex rn", "nclex pharmacology"]
+        match: ['nclex(?![\s-]*pn)']
+      NCLEX-PN:
+        trend_term: "nclex pn"
+        seeds: ["nclex pn", "lpn exam"]
+        match: ['nclex[\s-]*pn', '\blpn\b', '\blvn\b']
+      CNA:
+        trend_term: "cna exam"
+        seeds: ["cna exam", "cna skills", "cna practice test"]
+        match: ['\bcna\b', 'nurse aide', 'nnaap', 'nursing assistant']
+      CPT (Phlebotomy):
+        trend_term: "phlebotomy exam"
+        seeds: ["phlebotomy exam", "nha phlebotomy"]
+        match: ['phlebotom', '\bnha\b']
+      MPJE:
+        trend_term: "mpje"
+        seeds: ["mpje", "pharmacy law"]
+        match: ['\bu?mpje\b', 'pharmacy law']
+      PTCB:
+        trend_term: "ptcb"
+        seeds: ["ptcb", "ptcb exam", "pharmacy technician exam"]
+        match: ['ptcb', '\bptce\b', 'pharmacy tech']
+      EMT:
+        trend_term: "nremt"
+        seeds: ["nremt", "emt exam"]
+        match: ['\bemt\b', 'nremt']
+      NAPLEX:
+        trend_term: "naplex"
+        seeds: ["naplex"]
+        match: ['naplex']
+      CMA/CCMA:
+        trend_term: "ccma exam"
+        seeds: ["ccma exam", "medical assistant exam"]
+        match: ['\bc?cma\b', 'medical assistant']
+      ARRT:
+        trend_term: "arrt"
+        seeds: ["arrt", "arrt registry"]
+        match: ['\barrt\b', 'radiograph', 'x-?ray tech']
+      EKG:
+        trend_term: "ekg interpretation"
+        seeds: ["ekg interpretation", "ekg technician exam"]
+        match: ['\bekg\b', '\becg\b']
+      RT (TMC):
+        trend_term: "tmc exam"
+        seeds: ["tmc exam", "respiratory therapy exam"]
+        match: ['\btmc\b', 'nbrc', 'respiratory therap']
+  epp:
+    label: ExamPrepPrime
+    anchor: "epa 608"
+    exams:
+      EPA 608:
+        trend_term: "epa 608"
+        seeds: ["epa 608", "epa 608 practice test"]
+        match: ['epa\s*608', 'section 608', '\bhvac\b']
+      Journeyman Electrician:
+        trend_term: "journeyman electrician"
+        seeds: ["journeyman electrician exam", "electrician exam"]
+        match: ['electrician', '\bnec\b']
+      Real Estate:
+        trend_term: "real estate exam"
+        seeds: ["real estate exam", "real estate license"]
+        match: ['real estate']
+
+# Your own channels, read through the YouTube Analytics API (OAuth).
+# Create an OAuth "Desktop app" client in Google Cloud, enable the
+# YouTube Analytics API, and save the client JSON to the path below.
+# On the first run a browser opens: sign in and pick the matching channel.
+channels:
+  mpp:
+    client_secrets: secrets/client_secret.json
+    token: secrets/token_mpp.json
+    top_videos: 25            # also pull search terms for this many top videos
+  # epp:
+  #   client_secrets: secrets/client_secret.json
+  #   token: secrets/token_epp.json
+  #   top_videos: 25

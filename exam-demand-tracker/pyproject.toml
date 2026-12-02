@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exam-demand-tracker"
+version = "0.1.0"
+description = "YouTube search demand tracking for exam-prep content planning"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31", "PyYAML>=6.0"]
+
+[project.optional-dependencies]
+analytics = ["google-api-python-client>=2.100", "google-auth-oauthlib>=1.2"]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["exam_demand", "exam_demand.sources"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
